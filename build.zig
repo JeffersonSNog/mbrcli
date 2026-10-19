@@ -10,8 +10,18 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    const partition = b.createModule(.{
+        .root_source_file = b.path("src/partition.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "mbr", .module = mbr },
+        },
+    });
+
     const imports: []const std.Build.Module.Import = &.{
         .{ .name = "mbr", .module = mbr },
+        .{ .name = "partition", .module = partition },
     };
 
     const exe = b.addExecutable(.{
@@ -33,6 +43,7 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Executa os testes");
     const test_files = [_][]const u8{
         "tests/mbr_test.zig",
+        "tests/partition_test.zig",
     };
     for (test_files) |file| {
         const t = b.addTest(.{
