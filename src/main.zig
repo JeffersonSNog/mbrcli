@@ -1,5 +1,6 @@
 const std = @import("std");
 const mbr = @import("mbr");
+const partition = @import("partition");
 
 const usage = "Uso: mbrcli caminho/para/disco.img\n";
 
@@ -37,10 +38,12 @@ pub fn main(init: std.process.Init) !void {
     try mbr.writeHeader(out, path, &image);
 
     if (!image.mbr.hasValidSignature()) {
-        try out.writeAll("\nErro: assinatura MBR ausente ou incorreta.\n");
+        try out.writeAll("\nErro: assinatura MBR ausente ou incorreta; a tabela de partições não foi interpretada.\n");
         try out.flush();
         std.process.exit(1);
     }
 
+    const entries = partition.decode(&image.mbr);
+    try partition.writePartitions(out, &entries);
     try out.flush();
 }
