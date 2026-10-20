@@ -7,6 +7,8 @@
         "build.zig.zon",
         "src",
         "tests",
+        "tools",
+        "README.md",
     },
     .fingerprint = 0x90db7933e726f382,
 }
