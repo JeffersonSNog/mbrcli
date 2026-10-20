@@ -19,9 +19,20 @@ pub fn build(b: *std.Build) void {
         },
     });
 
+    const validation = b.createModule(.{
+        .root_source_file = b.path("src/validation.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "mbr", .module = mbr },
+            .{ .name = "partition", .module = partition },
+        },
+    });
+
     const imports: []const std.Build.Module.Import = &.{
         .{ .name = "mbr", .module = mbr },
         .{ .name = "partition", .module = partition },
+        .{ .name = "validation", .module = validation },
     };
 
     const exe = b.addExecutable(.{
@@ -44,6 +55,7 @@ pub fn build(b: *std.Build) void {
     const test_files = [_][]const u8{
         "tests/mbr_test.zig",
         "tests/partition_test.zig",
+        "tests/validation_test.zig",
     };
     for (test_files) |file| {
         const t = b.addTest(.{
@@ -56,4 +68,15 @@ pub fn build(b: *std.Build) void {
         });
         test_step.dependOn(&b.addRunArtifact(t).step);
     }
+
+    const gen = b.addExecutable(.{
+        .name = "fixtures",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/fixtures.zig"),
+            .target = b.graph.host,
+        }),
+    });
+    const gen_run = b.addRunArtifact(gen);
+    gen_run.setCwd(b.path("."));
+    b.step("fixtures", "Gera as imagens de exemplo em fixtures/").dependOn(&gen_run.step);
 }

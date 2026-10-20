@@ -1,6 +1,7 @@
 const std = @import("std");
 const mbr = @import("mbr");
 const partition = @import("partition");
+const validation = @import("validation");
 
 const usage = "Uso: mbrcli caminho/para/disco.img\n";
 
@@ -45,5 +46,10 @@ pub fn main(init: std.process.Init) !void {
 
     const entries = partition.decode(&image.mbr);
     try partition.writePartitions(out, &entries);
+
+    const report = validation.check(&entries, image.size);
+    try validation.writeIssues(out, &report);
     try out.flush();
+
+    if (report.len > 0) std.process.exit(3);
 }
