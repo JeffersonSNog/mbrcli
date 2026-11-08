@@ -69,6 +69,20 @@ pub fn build(b: *std.Build) void {
         test_step.dependOn(&b.addRunArtifact(t).step);
     }
 
+    const repl = b.addExecutable(.{
+        .name = "repl",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("repl/main.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    b.installArtifact(repl);
+
+    const repl_run = b.addRunArtifact(repl);
+    repl_run.step.dependOn(b.getInstallStep());
+    b.step("repl", "Executa o REPL").dependOn(&repl_run.step);
+
     const gen = b.addExecutable(.{
         .name = "fixtures",
         .root_module = b.createModule(.{
