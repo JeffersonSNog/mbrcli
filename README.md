@@ -213,6 +213,8 @@ mbr-cli/
 │   ├── mbr_test.zig
 │   ├── partition_test.zig
 │   └── validation_test.zig
+├── repl/
+│   └── main.zig      REPL que executa comandos e imprime o status
 ├── tools/
 │   └── fixtures.zig      gerador das imagens de exemplo
 └── fixtures/
@@ -243,10 +245,38 @@ mbr-cli/
 | Partição cujo fim `(LBA inicial + setores) × 512` ultrapassa o tamanho do arquivo | erro |
 | Sobreposição de intervalos entre partições primárias de dados | erro |
 
+## REPL
+
+Além do `mbrcli`, o repositório contém um REPL simples em `repl/main.zig`. Ele lê uma linha, executa o comando como um processo filho, espera o processo terminar e imprime o status. O comando `sair` (ou o fim da entrada) encerra o programa.
+
+```bash
+zig build repl
+```
+
+```
+> echo ola
+ola
+status: .{ .exited = 0 }
+> false
+status: .{ .exited = 1 }
+> comandoquenaoexiste
+sh: 1: comandoquenaoexiste: not found
+status: .{ .exited = 127 }
+> kill -9 $$
+status: .{ .signal = .KILL }
+> sair
+```
+
+- **`spawn` e `wait` em vez de `exec`:** o equivalente ao `exec` no Zig 0.16 é `std.process.replace`, que substitui o programa atual e encerraria o REPL no primeiro comando. Por isso o comando roda em um processo filho e o REPL espera ele terminar.
+- **`sh -c`:** o shell separa os argumentos e entende pipes, redirecionamentos e variáveis. É preciso ter `sh` no PATH.
+- **Status:** `wait` devolve `.exited` (código de saída), `.signal` (morto por sinal), `.stopped` (pausado) ou `.unknown`.
+- **Linhas longas:** uma linha maior que 1024 bytes é descartada com uma mensagem de erro, e o REPL continua.
+- **Limitação:** `cd` não muda a pasta do REPL, porque roda em um processo filho que termina em seguida.
+
 ## Integrantes e responsabilidades
 
 | Integrante | Responsabilidades |
 |---|---|
-| Jefferson Santana | Marco 1 — leitura binária, assinatura, identificador do disco, CLI e testes iniciais |
-| Lucas de Pinho | Marco 2 — decodificação das entradas, tabela de tipos, cálculos, relatório e testes |
-| João Pedro Ferreira Rocha | Marco 3 — validações, testes de consistência, imagens de exemplo e README |
+| Jefferson Santana | Marco 1 — leitura binária, assinatura, identificador do disco, CLI e testes iniciais; REPL: loop de leitura e comando `sair` |
+| Lucas de Pinho | Marco 2 — decodificação das entradas, tabela de tipos, cálculos, relatório e testes; REPL: execução dos comandos com `spawn` e `wait` |
+| João Pedro Ferreira Rocha | Marco 3 — validações, testes de consistência, imagens de exemplo e README; REPL: status do processo e tratamento de erros |
