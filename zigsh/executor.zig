@@ -1,5 +1,33 @@
 const std = @import("std");
+const builtin = @import("builtin");
 const parser = @import("parser.zig");
+
+const StdIo = std.process.SpawnOptions.StdIo;
+
+pub const Jobs = struct {
+    ids: std.ArrayList(std.process.Child.Id) = .empty,
+
+    pub fn deinit(self: *Jobs, gpa: std.mem.Allocator) void {
+        self.ids.deinit(gpa);
+    }
+
+    pub fn reap(self: *Jobs, out: *std.Io.Writer) !void {
+        if (builtin.os.tag == .linux) {
+            var i: usize = 0;
+            while (i < self.ids.items.len) {
+                const pid = self.ids.items[i];
+                var status: u32 = 0;
+                const rc = std.os.linux.waitpid(pid, &status, std.os.linux.W.NOHANG);
+                if (rc == 0) {
+                    i += 1;
+                    continue;
+                }
+                if (rc == @as(usize, @intCast(pid))) try out.print("[{d}] concluído\n", .{pid});
+                _ = self.ids.swapRemove(i);
+            }
+        }
+    }
+};
 
 const Redirects = struct {
     stdin: ?std.Io.File = null,
@@ -35,25 +63,59 @@ const Redirects = struct {
     }
 };
 
-pub fn run(io: std.Io, pipeline: parser.Pipeline, err: *std.Io.Writer) !void {
-    if (pipeline.commands.len > 1 or pipeline.background) {
-        try err.writeAll("zigsh: pipeline e segundo plano ainda não são suportados\n");
+pub fn run(
+    io: std.Io,
+    gpa: std.mem.Allocator,
+    allocator: std.mem.Allocator,
+    pipeline: parser.Pipeline,
+    jobs: *Jobs,
+    out: *std.Io.Writer,
+    err: *std.Io.Writer,
+) !void {
+    var children: std.ArrayList(std.process.Child) = .empty;
+    var previous: ?std.Io.File = null;
+    defer if (previous) |f| f.close(io);
+
+    for (pipeline.commands, 0..) |cmd, i| {
+        const last = i + 1 == pipeline.commands.len;
+        var redirects = (try Redirects.open(io, cmd, err)) orelse break;
+        defer redirects.close(io);
+
+        const stdin: StdIo = if (redirects.stdin) |f| .{ .file = f } else if (previous) |f| .{ .file = f } else .inherit;
+        const stdout: StdIo = if (redirects.stdout) |f| .{ .file = f } else if (last) .inherit else .pipe;
+        const stderr: StdIo = if (redirects.stderr) |f| .{ .file = f } else .inherit;
+
+        var child = std.process.spawn(io, .{
+            .argv = cmd.args,
+            .stdin = stdin,
+            .stdout = stdout,
+            .stderr = stderr,
+        }) catch |e| {
+            try err.print("zigsh: {s}: {s}\n", .{ cmd.args[0], describeSpawn(e) });
+            break;
+        };
+        if (previous) |f| {
+            f.close(io);
+            previous = null;
+        }
+        if (child.stdout) |pipe| {
+            previous = pipe;
+            child.stdout = null;
+        }
+        try children.append(allocator, child);
+    }
+
+    if (pipeline.background) {
+        for (children.items) |child| try jobs.ids.append(gpa, child.id.?);
+        if (builtin.os.tag == .linux and children.items.len > 0) {
+            const pid = children.items[children.items.len - 1].id.?;
+            try out.print("[Processo disparado em segundo plano] pid {d}\n", .{pid});
+        } else {
+            try out.writeAll("[Processo disparado em segundo plano]\n");
+        }
         return;
     }
-    const cmd = pipeline.commands[0];
-    var redirects = (try Redirects.open(io, cmd, err)) orelse return;
-    defer redirects.close(io);
-
-    var child = std.process.spawn(io, .{
-        .argv = cmd.args,
-        .stdin = if (redirects.stdin) |f| .{ .file = f } else .inherit,
-        .stdout = if (redirects.stdout) |f| .{ .file = f } else .inherit,
-        .stderr = if (redirects.stderr) |f| .{ .file = f } else .inherit,
-    }) catch |e| {
-        try err.print("zigsh: {s}: {s}\n", .{ cmd.args[0], describeSpawn(e) });
-        return;
-    };
-    _ = try child.wait(io);
+    for (children.items) |*child| _ = try child.wait(io);
 }
 
 fn describe(e: anyerror) []const u8 {

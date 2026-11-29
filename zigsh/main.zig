@@ -21,8 +21,12 @@ pub fn main(init: std.process.Init) !void {
     var arena: std.heap.ArenaAllocator = .init(init.gpa);
     defer arena.deinit();
 
+    var jobs: executor.Jobs = .{};
+    defer jobs.deinit(init.gpa);
+
     while (true) {
         _ = arena.reset(.retain_capacity);
+        try jobs.reap(out);
 
         var cwd_buffer: [4096]u8 = undefined;
         const cwd_len = std.process.currentPath(io, &cwd_buffer) catch 0;
@@ -54,7 +58,7 @@ pub fn main(init: std.process.Init) !void {
         if (pipeline.commands.len == 1 and builtins.isBuiltin(first.args[0])) {
             try builtins.run(io, init.environ_map, first.args, out, err);
         } else {
-            try executor.run(io, pipeline, err);
+            try executor.run(io, init.gpa, arena.allocator(), pipeline, &jobs, out, err);
         }
         try out.flush();
         try err.flush();
