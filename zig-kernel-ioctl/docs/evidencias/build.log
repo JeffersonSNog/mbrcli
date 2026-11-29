@@ -1,0 +1,26 @@
+$ cat /etc/alpine-release
+3.24.4
+$ zig version
+0.16.0
+$ make all KVER=6.18.65-0-lts
+make -C /lib/modules/6.18.65-0-lts/build M=/work/kernel/kernel ZIG=zig modules
+make[1]: Entering directory '/usr/src/linux-headers-6.18.65-0-lts'
+make[2]: Entering directory '/work/kernel/kernel'
+  CC [M]  zigcalc_glue.o
+  ZIG     zigcalc_zig.o
+  LD [M]  zigcalc.o
+zigcalc.o: warning: objtool: zigcalc_executar+0x70: 'naked' return found in MITIGATION_RETHUNK build
+zigcalc.o: warning: objtool: zig_soma+0x2d: 'naked' return found in MITIGATION_RETHUNK build
+zigcalc.o: warning: objtool: zig_div+0x3f: 'naked' return found in MITIGATION_RETHUNK build
+zigcalc.o: warning: objtool: zig_mult+0x2e: 'naked' return found in MITIGATION_RETHUNK build
+zigcalc.o: warning: objtool: zig_sub+0x2d: 'naked' return found in MITIGATION_RETHUNK build
+  MODPOST Module.symvers
+  CC [M]  zigcalc.mod.o
+  CC [M]  .module-common.o
+  LD [M]  zigcalc.ko
+  BTF [M] zigcalc.ko
+Skipping BTF generation for zigcalc.ko due to unavailability of vmlinux
+make[2]: Leaving directory '/work/kernel/kernel'
+make[1]: Leaving directory '/usr/src/linux-headers-6.18.65-0-lts'
+cp kernel/zigcalc.ko zigcalc.ko
+zig build-exe -O ReleaseSafe --dep abi -Mroot=client/main.zig -Mabi=kernel/zigcalc_abi.zig -femit-bin=zigcalc

@@ -1,0 +1,9 @@
+$ make teste-zig
+zig test kernel/zigcalc.zig
+1/6 zigcalc.test.soma...OK
+2/6 zigcalc.test.subtração...OK
+3/6 zigcalc.test.multiplicação...OK
+4/6 zigcalc.test.divisão...OK
+5/6 zigcalc.test.funções exportadas devolvem códigos de erro do kernel...OK
+6/6 zigcalc.test.identificação das operações...OK
+All 6 tests passed.

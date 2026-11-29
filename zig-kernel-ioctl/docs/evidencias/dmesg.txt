@@ -1,0 +1,25 @@
+[    0.313009] zigcalc-teste: inicio
+[    0.329355] zigcalc: loading out-of-tree module taints kernel.
+[    0.329362] zigcalc: module verification failed: signature and/or required key missing - tainting kernel
+[    0.329784] zigcalc: carregado, /dev/zigcalc com major 10 e minor 259
+[    0.423269] zigcalc: pid 530 op 1 a=10 b=20 resultado=30
+[    0.423984] zigcalc: pid 531 op 2 a=50 b=15 resultado=35
+[    0.424691] zigcalc: pid 532 op 3 a=7 b=8 resultado=56
+[    0.518531] zigcalc: pid 533 op 4 a=100 b=4 resultado=25
+[    0.523783] zigcalc: pid 534 op 4 a=-7 b=2 resultado=-3
+[    0.524626] zigcalc: pid 535 op 1 a=-2147483647 b=-1 resultado=-2147483648
+[    0.525350] zigcalc: pid 536 op 4 a=10 b=0 erro -33
+[    0.525906] zigcalc: pid 537 op 1 a=2147483647 b=1 erro -34
+[    0.526509] zigcalc: pid 538 op 2 a=-2147483648 b=1 erro -34
+[    0.527134] zigcalc: pid 539 op 3 a=65536 b=65536 erro -34
+[    0.527932] zigcalc: pid 540 op 4 a=-2147483648 b=-1 erro -34
+[    0.528649] zigcalc: pid 541 op 99 a=1 b=2 erro -25
+[    0.529316] zigcalc: pid 542 op 0 a=1 b=2 erro -25
+[    0.530010] zigcalc: pid 543 ponteiro inválido 0000000000000000
+[    0.531540] zigcalc: pid 545 op 3 a=1 b=3 resultado=3
+[    0.531974] zigcalc: pid 549 op 3 a=5 b=3 resultado=15
+[    0.533295] zigcalc: pid 556 op 3 a=12 b=3 resultado=36
+[    0.533356] zigcalc: pid 546 op 3 a=2 b=3 resultado=6
+[    1.081590] zigcalc: pid 951 op 4 a=10 b=0 erro -33
+[    1.094197] zigcalc: descarregado após 215 requisições
+[    1.994580] clocksource: Long readout interval, skipping watchdog check: cs_nsec: 1415498285 wd_nsec: 1415498332

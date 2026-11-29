@@ -1,0 +1,13 @@
+obj-m := zigcalc.o
+zigcalc-y := zigcalc_glue.o zigcalc_zig.o
+
+ZIG ?= zig
+ZIG_KERNEL_FLAGS := -target x86_64-freestanding-none -mcpu=x86_64-mmx-sse-sse2+soft_float+retpoline_indirect_branches+retpoline_indirect_calls+retpoline_external_thunk 	-O ReleaseSmall -mcmodel=kernel -mno-red-zone -fno-PIC -fno-stack-check 	-fno-stack-protector -fno-unwind-tables -fno-builtin
+
+quiet_cmd_zig = ZIG     $@
+      cmd_zig = $(ZIG) build-obj $(ZIG_KERNEL_FLAGS) -femit-bin=$@ $<
+
+$(obj)/zigcalc_zig.o: $(src)/zigcalc.zig $(src)/zigcalc_abi.zig FORCE
+	$(call if_changed,zig)
+
+targets += zigcalc_zig.o
