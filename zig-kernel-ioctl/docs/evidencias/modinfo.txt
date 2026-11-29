@@ -1,0 +1,9 @@
+$ modinfo ./zigcalc.ko
+filename:       /work/kernel/./zigcalc.ko
+description:    Calculadora em Zig acessada por ioctl em /dev/zigcalc
+author:         Jefferson Santana, Lucas de Pinho, João Pedro Ferreira Rocha
+license:        GPL
+depends:        
+name:           zigcalc
+retpoline:      Y
+vermagic:       6.18.65-0-lts SMP preempt mod_unload modversions 

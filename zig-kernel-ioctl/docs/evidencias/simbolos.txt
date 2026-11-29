@@ -1,0 +1,81 @@
+$ nm zigcalc.ko | grep -E " (T|t) (zig_|zigcalc_)"
+0000000000000203 T zig_div
+0000000000000243 T zig_mult
+00000000000001d5 T zig_soma
+0000000000000272 T zig_sub
+0000000000000164 T zigcalc_executar
+0000000000000010 t zigcalc_exit
+0000000000000010 t zigcalc_init
+0000000000000010 t zigcalc_ioctl
+0000000000000000 t zigcalc_ioctl.cold
+
+$ nm -u zigcalc.ko
+                 U ___ratelimit
+                 U __fentry__
+                 U __ref_stack_chk_guard
+                 U __stack_chk_fail
+                 U __x86_return_thunk
+                 U _copy_from_user
+                 U _copy_to_user
+                 U _printk
+                 U compat_ptr_ioctl
+                 U const_current_task
+                 U latent_entropy
+                 U misc_deregister
+                 U misc_register
+
+$ objdump -d kernel/zigcalc_zig.o | grep -cE "jmp +\*|call +\*"
+0
+
+$ objdump -d --no-show-raw-insn kernel/zigcalc_zig.o (zigcalc_executar)
+0000000000000000 <zigcalc_executar>:
+   0:	push   %rbp
+   1:	mov    %rsp,%rbp
+   4:	sub    $0xc,%rsp
+   8:	test   %rsi,%rsi
+   b:	je     3d <zigcalc_executar+0x3d>
+   d:	cmp    $0x1,%edi
+  10:	je     5b <zigcalc_executar+0x5b>
+  12:	cmp    $0x2,%edi
+  15:	je     41 <zigcalc_executar+0x41>
+  17:	cmp    $0x3,%edi
+  1a:	je     4c <zigcalc_executar+0x4c>
+  1c:	cmp    $0x4,%edi
+  1f:	jne    64 <zigcalc_executar+0x64>
+  21:	mov    0x4(%rsi),%ecx
+  24:	test   %ecx,%ecx
+  26:	je     68 <zigcalc_executar+0x68>
+  28:	mov    (%rsi),%eax
+  2a:	lea    -0x80000000(%rax),%edx
+  30:	mov    %ecx,%edi
+  32:	not    %edi
+  34:	or     %edx,%edi
+  36:	je     48 <zigcalc_executar+0x48>
+  38:	cltd
+  39:	idiv   %ecx
+  3b:	jmp    54 <zigcalc_executar+0x54>
+  3d:	push   $0xffffffffffffffea
+  3f:	jmp    6a <zigcalc_executar+0x6a>
+  41:	mov    (%rsi),%eax
+  43:	sub    0x4(%rsi),%eax
+  46:	jno    54 <zigcalc_executar+0x54>
+  48:	push   $0xffffffffffffffde
+  4a:	jmp    6a <zigcalc_executar+0x6a>
+  4c:	mov    (%rsi),%eax
+  4e:	imul   0x4(%rsi),%eax
+  52:	jo     48 <zigcalc_executar+0x48>
+  54:	mov    %eax,0x8(%rsi)
+  57:	xor    %eax,%eax
+  59:	jmp    6b <zigcalc_executar+0x6b>
+  5b:	mov    (%rsi),%eax
+  5d:	add    0x4(%rsi),%eax
+  60:	jo     48 <zigcalc_executar+0x48>
+  62:	jmp    54 <zigcalc_executar+0x54>
+  64:	push   $0xffffffffffffffe7
+  66:	jmp    6a <zigcalc_executar+0x6a>
+  68:	push   $0xffffffffffffffdf
+  6a:	pop    %rax
+  6b:	add    $0xc,%rsp
+  6f:	pop    %rbp
+  70:	ret
+
