@@ -1,5 +1,7 @@
 const std = @import("std");
 const builtins = @import("builtins.zig");
+const parser = @import("parser.zig");
+const executor = @import("executor.zig");
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
@@ -21,7 +23,6 @@ pub fn main(init: std.process.Init) !void {
 
     while (true) {
         _ = arena.reset(.retain_capacity);
-        const allocator = arena.allocator();
 
         var cwd_buffer: [4096]u8 = undefined;
         const cwd_len = std.process.currentPath(io, &cwd_buffer) catch 0;
@@ -42,15 +43,18 @@ pub fn main(init: std.process.Init) !void {
         };
         const line = std.mem.trimEnd(u8, raw, "\r");
 
-        var args: std.ArrayList([]const u8) = .empty;
-        var it = std.mem.tokenizeScalar(u8, line, ' ');
-        while (it.next()) |arg| try args.append(allocator, arg);
-        if (args.items.len == 0) continue;
+        const pipeline = parser.parse(arena.allocator(), line) catch |e| {
+            try err.print("zigsh: {s}\n", .{parser.message(e)});
+            try err.flush();
+            continue;
+        };
+        if (pipeline.commands.len == 0) continue;
 
-        if (builtins.isBuiltin(args.items[0])) {
-            try builtins.run(io, init.environ_map, args.items, out, err);
+        const first = pipeline.commands[0];
+        if (pipeline.commands.len == 1 and builtins.isBuiltin(first.args[0])) {
+            try builtins.run(io, init.environ_map, first.args, out, err);
         } else {
-            try err.print("zigsh: {s}: comandos externos ainda não são suportados\n", .{args.items[0]});
+            try executor.run(io, pipeline, err);
         }
         try out.flush();
         try err.flush();

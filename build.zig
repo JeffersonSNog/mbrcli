@@ -97,6 +97,22 @@ pub fn build(b: *std.Build) void {
     zigsh_run.step.dependOn(b.getInstallStep());
     b.step("zigsh", "Executa o zigsh").dependOn(&zigsh_run.step);
 
+    const zigsh_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tests/zigsh_parser_test.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "zigsh_parser", .module = b.createModule(.{
+                    .root_source_file = b.path("zigsh/parser.zig"),
+                    .target = target,
+                    .optimize = optimize,
+                }) },
+            },
+        }),
+    });
+    test_step.dependOn(&b.addRunArtifact(zigsh_tests).step);
+
     const gen = b.addExecutable(.{
         .name = "fixtures",
         .root_module = b.createModule(.{
